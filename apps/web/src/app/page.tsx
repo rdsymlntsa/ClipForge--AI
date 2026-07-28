@@ -9,11 +9,11 @@ import Footer from "@/components/Footer";
 export default function Home() {
   return (
     <>
-    <Navbar></Navbar>
-    <Hero></Hero>
-    <Features />
+      <Navbar></Navbar>
+      <Hero></Hero>
+      <Features />
       <HowItWorks />
-      <CTA/>
+      <CTA />
       <Footer />
     </>
   );
