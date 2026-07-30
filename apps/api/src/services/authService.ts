@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt";
-import User from "../models/User";
-import { LoginBody, SignupBody } from "../types/authTypes";
-import { generateToken } from "../utils/jwt";
+import User from "../models/User.js";
+import { LoginBody, SignupBody } from "../types/authTypes.js";
+import { generateToken } from "../utils/jwt.js";
 
 export const signup = async ({ name, email, password }: SignupBody) => {
   const existingUser = await User.findOne({ email });
@@ -53,4 +53,19 @@ export const login = async ({ email, password }: LoginBody) => {
     },
     token,
   };
+};
+
+export const getMe = async (userId: string) => {
+  // const user = await User.findById({ userId }).select("-password");
+
+  // if (!user) {
+  //   throw new Error("User not found");
+  // }
+
+  // return user;
+  return;
+};
+
+export const logout = async () => {
+  return;
 };
