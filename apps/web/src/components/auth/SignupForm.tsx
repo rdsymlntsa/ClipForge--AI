@@ -1,12 +1,34 @@
 "use client";
-import { useState, useEffect } from "react";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { signup } from "@/features/auth/authSlice";
 
 const SignupForm = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
+
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+
+  const { status, error } = useAppSelector((state) => state.auth);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    const result = await dispatch(
+      signup({
+        name,
+        email,
+        password,
+      }),
+    );
+
+    if (signup.fulfilled.match(result)) {
+      router.push("/dashboard");
+    }
   };
 
   return (
@@ -79,21 +101,29 @@ const SignupForm = () => {
           />
         </div>
 
+        {error && <p className="text-center text-sm text-red-500">{error}</p>}
+
         <button
           type="submit"
-          className="w-full rounded-lg bg-[#39C5BB] py-3 font-semibold text-white transition hover:opacity-90"
+          disabled={status === "loading"}
+          className="w-full rounded-lg bg-[#39C5BB] py-3 font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Create Account
+          {status === "loading" ? "Creating account..." : "Create Account"}
         </button>
       </form>
 
       <div className="my-6 flex items-center">
         <div className="h-px flex-1 bg-gray-200" />
+
         <span className="mx-4 text-sm text-gray-500">OR</span>
+
         <div className="h-px flex-1 bg-gray-200" />
       </div>
 
-      <button className="flex w-full items-center justify-center gap-3 rounded-lg border border-gray-300 py-3 font-medium transition hover:bg-gray-100">
+      <button
+        type="button"
+        className="flex w-full items-center justify-center gap-3 rounded-lg border border-gray-300 py-3 font-medium transition hover:bg-gray-100"
+      >
         Continue with Google
       </button>
 
