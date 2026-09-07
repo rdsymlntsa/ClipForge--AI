@@ -1,9 +1,16 @@
 import express from "express";
 import cors from "cors";
 import CookieParser from "cookie-parser";
-import authRoutes from "../src/routes/authRoutes";
+import authRoutes from "../src/routes/authRoutes.js";
 
 const app = express();
+
+app.use(
+  cors({
+    origin: "http://localhost:3000",
+    credentials: true,
+  }),
+);
 
 app.use(express.json());
 app.use(CookieParser());
