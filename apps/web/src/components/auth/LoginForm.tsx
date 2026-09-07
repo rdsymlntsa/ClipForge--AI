@@ -1,27 +1,39 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { login } from "@/features/auth/authSlice";
+import Link from "next/link";
 
 const LoginForm = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+
+  const { status, error } = useAppSelector((state) => state.auth);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    console.log({
-      email,
-      password,
-    });
+    const result = await dispatch(
+      login({
+        email,
+        password,
+      }),
+    );
+
+    if (login.fulfilled.match(result)) {
+      router.push("/dashboard");
+    }
   };
 
   return (
     <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
       <div className="mb-8 text-center">
-        <h1 className="text-3xl font-bold text-gray-900">
-          Welcome Back
-        </h1>
+        <h1 className="text-3xl font-bold text-gray-900">Welcome Back</h1>
 
         <p className="mt-2 text-gray-500">
           Sign in to continue using ClipForge AI.
@@ -84,21 +96,29 @@ const LoginForm = () => {
           </Link>
         </div>
 
+        {error && <p className="text-center text-sm text-red-500">{error}</p>}
+
         <button
           type="submit"
-          className="w-full rounded-lg bg-[#39C5BB] py-3 font-semibold text-white transition hover:opacity-90"
+          disabled={status === "loading"}
+          className="w-full rounded-lg bg-[#39C5BB] py-3 font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Sign In
+          {status === "loading" ? "Signing in..." : "Sign In"}
         </button>
       </form>
 
       <div className="my-6 flex items-center">
         <div className="h-px flex-1 bg-gray-200" />
+
         <span className="mx-4 text-sm text-gray-500">OR</span>
+
         <div className="h-px flex-1 bg-gray-200" />
       </div>
 
-      <button className="flex w-full items-center justify-center gap-3 rounded-lg border border-gray-300 py-3 font-medium transition hover:bg-gray-100">
+      <button
+        type="button"
+        className="flex w-full items-center justify-center gap-3 rounded-lg border border-gray-300 py-3 font-medium transition hover:bg-gray-100"
+      >
         Continue with Google
       </button>
 

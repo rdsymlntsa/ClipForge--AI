@@ -38,6 +38,29 @@ export const signup = createAsyncThunk(
   },
 );
 
+export const getMe = createAsyncThunk("auth/getMe", async () => {
+  const response = await api.get("/auth/me");
+
+  return response.data.user;
+});
+
+interface LoginData {
+  email: string;
+  password: string;
+}
+
+export const login = createAsyncThunk(
+  "auth/login",
+  async ({ email, password }: LoginData) => {
+    const response = await api.post("/auth/login", {
+      email,
+      password,
+    });
+
+    return response.data.user;
+  },
+);
+
 const authSlice = createSlice({
   name: "auth",
   initialState,
@@ -67,6 +90,38 @@ const authSlice = createSlice({
       .addCase(signup.rejected, (state, action) => {
         state.status = "failed";
         state.error = action.error.message ?? "Signup failed";
+      })
+
+      .addCase(getMe.pending, (state) => {
+        state.status = "loading";
+        state.error = null;
+      })
+
+      .addCase(getMe.fulfilled, (state, action) => {
+        state.status = "succeeded";
+        state.user = action.payload;
+        state.error = null;
+      })
+
+      .addCase(getMe.rejected, (state) => {
+        state.status = "failed";
+        state.user = null;
+      })
+
+      .addCase(login.pending, (state) => {
+        state.status = "loading";
+        state.error = null;
+      })
+
+      .addCase(login.fulfilled, (state, action) => {
+        state.status = "succeeded";
+        state.user = action.payload;
+        state.error = null;
+      })
+
+      .addCase(login.rejected, (state, action) => {
+        state.status = "failed";
+        state.error = action.error.message ?? "Login failed";
       });
   },
 });
