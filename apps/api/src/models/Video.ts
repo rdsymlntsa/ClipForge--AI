@@ -4,6 +4,7 @@ export interface IVideo extends Document {
   user: mongoose.Types.ObjectId;
   youtubeUrl: string;
   status: "pending" | "processing" | "completed" | "failed";
+  error?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -26,6 +27,11 @@ const videoSchema = new Schema<IVideo>(
       type: String,
       enum: ["pending", "processing", "completed", "failed"],
       default: "pending",
+    },
+
+    error: {
+      type: String,
+      default: null,
     },
   },
   {

@@ -21,16 +21,40 @@ const startWorker = async () => {
       }
 
       video.status = "processing";
+      video.error = undefined;
       await video.save();
 
-      console.log(`Video ${videoId} is now processing`);
+      try {
+        console.log(`Video ${videoId} is now processing`);
 
-      // Actual video processing will come here later.
+        // Actual video processing will come here later.
 
-      video.status = "completed";
-      await video.save();
+        video.status = "completed";
+        await video.save();
 
-      console.log(`Video ${videoId} completed`);
+        console.log(`Video ${videoId} completed`);
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : "Video processing failed";
+
+        const maxAttempts = job.opts.attempts ?? 1;
+
+        // Mark the video as failed only after
+        // the final BullMQ attempt.
+        if (job.attemptsMade + 1 >= maxAttempts) {
+          video.status = "failed";
+          video.error = message;
+
+          await video.save();
+
+          console.log(`Video ${videoId} failed permanently: ${message}`);
+        }
+
+        // Important:
+        // Throwing the error tells BullMQ that
+        // this attempt failed and should be retried.
+        throw error;
+      }
     },
     {
       connection: redis,
@@ -42,7 +66,7 @@ const startWorker = async () => {
   });
 
   videoWorker.on("failed", (job, error) => {
-    console.error(`Job ${job?.id} failed:`, error);
+    console.error(`Job ${job?.id} failed:`, error.message);
   });
 
   console.log("Video worker started");
