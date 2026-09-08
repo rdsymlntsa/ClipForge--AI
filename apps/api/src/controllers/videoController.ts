@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import Video from "../models/Video.js";
 import { CreateVideoBody } from "../types/videoTypes.js";
+import { videoQueue } from "../queues/videoQueue.js";
 
 export const createVideo = async (
   req: Request<{}, {}, CreateVideoBody>,
@@ -27,6 +28,10 @@ export const createVideo = async (
       user: req.user._id,
       youtubeUrl,
       status: "pending",
+    });
+
+    await videoQueue.add("process-video", {
+      videoId: video._id.toString(),
     });
 
     return res.status(201).json({
