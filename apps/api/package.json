@@ -22,7 +22,8 @@
     "express": "^5.2.1",
     "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.8.1"
+    "mongoose": "^9.8.1",
+    "youtube-dl-exec": "^3.1.15"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
