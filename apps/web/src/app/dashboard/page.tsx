@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { logout } from "@/features/auth/authSlice";
@@ -8,13 +9,29 @@ const DashboardPage = () => {
   const dispatch = useAppDispatch();
   const router = useRouter();
 
-  const { user, status } = useAppSelector((state) => state.auth);
+  const { user, isInitialized, status } = useAppSelector(
+    (state) => state.auth,
+  );
+
+  useEffect(() => {
+    if (isInitialized && !user) {
+      router.replace("/login");
+    }
+  }, [isInitialized, user, router]);
+
+  if (!isInitialized || !user) {
+    return (
+      <main className="flex min-h-screen items-center justify-center">
+        <p>Loading...</p>
+      </main>
+    );
+  }
 
   const handleLogout = async () => {
     const result = await dispatch(logout());
 
     if (logout.fulfilled.match(result)) {
-      router.push("/login");
+      router.replace("/login");
     }
   };
 
@@ -22,12 +39,10 @@ const DashboardPage = () => {
     <main className="flex min-h-screen flex-col items-center justify-center gap-4">
       <h1 className="text-3xl font-bold">Dashboard</h1>
 
-      {user && (
-        <div className="text-center">
-          <p>Welcome, {user.name}!</p>
-          <p className="text-gray-500">{user.email}</p>
-        </div>
-      )}
+      <div className="text-center">
+        <p>Welcome, {user.name}!</p>
+        <p className="text-gray-500">{user.email}</p>
+      </div>
 
       <button
         onClick={handleLogout}

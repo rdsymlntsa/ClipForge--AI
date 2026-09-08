@@ -11,12 +11,14 @@ interface AuthState {
   user: User | null;
   status: "idle" | "loading" | "succeeded" | "failed";
   error: string | null;
+  isInitialized: boolean;
 }
 
 const initialState: AuthState = {
   user: null,
   status: "idle",
   error: null,
+  isInitialized: false,
 };
 
 interface SignupData {
@@ -61,12 +63,9 @@ export const login = createAsyncThunk(
   },
 );
 
-export const logout = createAsyncThunk(
-  "auth/logout",
-  async () => {
-    await api.post("/auth/logout");
-  },
-);
+export const logout = createAsyncThunk("auth/logout", async () => {
+  await api.post("/auth/logout");
+});
 
 const authSlice = createSlice({
   name: "auth",
@@ -108,11 +107,13 @@ const authSlice = createSlice({
         state.status = "succeeded";
         state.user = action.payload;
         state.error = null;
+        state.isInitialized = true;
       })
 
       .addCase(getMe.rejected, (state) => {
         state.status = "failed";
         state.user = null;
+        state.isInitialized = true;
       })
 
       .addCase(login.pending, (state) => {
@@ -132,10 +133,10 @@ const authSlice = createSlice({
       })
 
       .addCase(logout.fulfilled, (state) => {
-  state.user = null;
-  state.status = "idle";
-  state.error = null;
-})
+        state.user = null;
+        state.status = "idle";
+        state.error = null;
+      });
   },
 });
 
