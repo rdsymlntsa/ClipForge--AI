@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAppSelector } from "@/store/hooks";
 import Sidebar from "@/components/dashboard/Sidebar";
+import CreateVideoForm from "@/components/dashboard/CreateVideoForm";
 
 const DashboardPage = () => {
   const router = useRouter();
@@ -36,6 +37,8 @@ const DashboardPage = () => {
         <p className="mt-2 text-gray-500">
           Turn your long-form videos into engaging shorts.
         </p>
+
+        <CreateVideoForm />
       </section>
     </main>
   );
