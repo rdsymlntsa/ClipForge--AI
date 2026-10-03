@@ -2,7 +2,10 @@ import { Worker } from "bullmq";
 import redis from "../config/redis.js";
 import { connectDB } from "../config/db.js";
 import Video from "../models/Video.js";
-import { downloadYouTubeVideo } from "../services/videoProcessor.js";
+import {
+  downloadYouTubeVideo,
+  extractAudio,
+} from "../services/videoProcessor.js";
 
 const startWorker = async () => {
   await connectDB();
@@ -28,10 +31,14 @@ const startWorker = async () => {
       try {
         console.log(`Video ${videoId} is now processing`);
 
-        // Actual video processing will come here later.
+        // Download video and extract audio.
         const videoPath = await downloadYouTubeVideo(video.youtubeUrl, videoId);
 
         console.log("Video downloaded:", videoPath);
+
+        const audioPath = await extractAudio(videoPath, videoId);
+
+        console.log("Audio extracted:", audioPath);
 
         video.status = "completed";
         await video.save();
