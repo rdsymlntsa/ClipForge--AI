@@ -2,10 +2,13 @@ import { Worker } from "bullmq";
 import redis from "../config/redis.js";
 import { connectDB } from "../config/db.js";
 import Video from "../models/Video.js";
+
 import {
   downloadYouTubeVideo,
   extractAudio,
 } from "../services/videoProcessor.js";
+
+import { transcribeAudio } from "../services/transcriptionService.js";
 
 const startWorker = async () => {
   await connectDB();
@@ -29,18 +32,29 @@ const startWorker = async () => {
       await video.save();
 
       try {
-        console.log(`Video ${videoId} is now processing`);
-
-        // Download video and extract audio.
+        // Step 1: Download YouTube video
         const videoPath = await downloadYouTubeVideo(video.youtubeUrl, videoId);
 
         console.log("Video downloaded:", videoPath);
 
+        // Step 2: Extract audio
         const audioPath = await extractAudio(videoPath, videoId);
 
         console.log("Audio extracted:", audioPath);
 
+        // Step 3: Transcribe audio using local Whisper
+        const transcript = await transcribeAudio(audioPath);
+
+        console.log(
+          `Transcription completed. Language: ${transcript.language}`,
+        );
+
+        console.log(`Transcript segments: ${transcript.segments.length}`);
+
+        // Step 4: Save transcript in MongoDB
+        video.transcript = transcript;
         video.status = "completed";
+
         await video.save();
 
         console.log(`Video ${videoId} completed`);
@@ -50,8 +64,7 @@ const startWorker = async () => {
 
         const maxAttempts = job.opts.attempts ?? 1;
 
-        // Mark the video as failed only after
-        // the final BullMQ attempt.
+        // Mark failed only after the final BullMQ attempt.
         if (job.attemptsMade + 1 >= maxAttempts) {
           video.status = "failed";
           video.error = message;
@@ -61,9 +74,7 @@ const startWorker = async () => {
           console.log(`Video ${videoId} failed permanently: ${message}`);
         }
 
-        // Important:
-        // Throwing the error tells BullMQ that
-        // this attempt failed and should be retried.
+        // Throwing lets BullMQ retry the job.
         throw error;
       }
     },
