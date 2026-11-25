@@ -1,4 +1,5 @@
 import mongoose, { Document, Schema } from "mongoose";
+import { Highlight } from "../types/highlightTypes.js";
 
 export interface ITranscriptSegment {
   start: number;
@@ -17,6 +18,7 @@ export interface IVideo extends Document {
   youtubeUrl: string;
   status: "pending" | "processing" | "completed" | "failed";
   transcript?: ITranscript;
+  highlights?: Highlight[];
   error?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -52,6 +54,30 @@ const videoSchema = new Schema<IVideo>(
           text: String,
         },
       ],
+    },
+
+    highlights: {
+      type: [
+        {
+          start: {
+            type: Number,
+            required: true,
+          },
+          end: {
+            type: Number,
+            required: true,
+          },
+          title: {
+            type: String,
+            required: true,
+          },
+          reason: {
+            type: String,
+            required: true,
+          },
+        },
+      ],
+      default: [],
     },
 
     error: {

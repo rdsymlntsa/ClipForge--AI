@@ -9,6 +9,7 @@ import {
 } from "../services/videoProcessor.js";
 
 import { transcribeAudio } from "../services/transcriptionService.js";
+import { detectHighlights } from "../services/highlightService.js";
 
 const startWorker = async () => {
   await connectDB();
@@ -29,6 +30,7 @@ const startWorker = async () => {
 
       video.status = "processing";
       video.error = undefined;
+      video.highlights = [];
       await video.save();
 
       try {
@@ -53,6 +55,17 @@ const startWorker = async () => {
 
         // Step 4: Save transcript in MongoDB
         video.transcript = transcript;
+        await video.save();
+
+        // Step 5: Detect highlights using Groq
+        console.log("Detecting video highlights...");
+
+        const highlights = await detectHighlights(transcript);
+
+        console.log(`Highlights detected: ${highlights.length}`);
+
+        // Step 6: Save highlights and complete video
+        video.highlights = highlights;
         video.status = "completed";
 
         await video.save();
