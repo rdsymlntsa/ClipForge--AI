@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { getVideos } from "@/features/videos/videoSlice";
@@ -60,7 +61,6 @@ const DashboardPage = () => {
 
         <CreateVideoForm />
 
-        {/* Submitted videos */}
         <div className="mt-10">
           <h2 className="text-2xl font-semibold text-gray-900">Your Videos</h2>
 
@@ -81,9 +81,10 @@ const DashboardPage = () => {
           {videos.length > 0 && (
             <div className="mt-5 space-y-4">
               {videos.map((video) => (
-                <div
+                <Link
                   key={video._id}
-                  className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
+                  href={`/dashboard/videos/${video._id}`}
+                  className="block rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition hover:border-teal-400 hover:shadow-md"
                 >
                   <p className="break-all font-medium text-gray-900">
                     {video.youtubeUrl}
@@ -103,7 +104,11 @@ const DashboardPage = () => {
                       {new Date(video.createdAt).toLocaleDateString()}
                     </span>
                   </div>
-                </div>
+
+                  <p className="mt-3 text-sm font-medium text-teal-600">
+                    View details →
+                  </p>
+                </Link>
               ))}
             </div>
           )}

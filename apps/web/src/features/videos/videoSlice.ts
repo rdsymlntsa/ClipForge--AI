@@ -2,6 +2,18 @@ import axios from "axios";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import api from "@/lib/axios";
 
+interface TranscriptSegment {
+  start: number;
+  end: number;
+  text: string;
+}
+
+interface Transcript {
+  language: string;
+  duration: number;
+  segments: TranscriptSegment[];
+}
+
 interface Video {
   _id: string;
   user: string;
@@ -11,20 +23,35 @@ interface Video {
   updatedAt: string;
 }
 
+interface VideoDetails extends Video {
+  transcript?: Transcript;
+  error?: string;
+}
+
 interface VideoState {
   videos: Video[];
   status: "idle" | "loading" | "succeeded" | "failed";
   error: string | null;
+
   fetchStatus: "idle" | "loading" | "succeeded" | "failed";
   fetchError: string | null;
+
+  selectedVideo: VideoDetails | null;
+  detailsStatus: "idle" | "loading" | "succeeded" | "failed";
+  detailsError: string | null;
 }
 
 const initialState: VideoState = {
   videos: [],
   status: "idle",
   error: null,
+
   fetchStatus: "idle",
   fetchError: null,
+
+  selectedVideo: null,
+  detailsStatus: "idle",
+  detailsError: null,
 };
 
 interface CreateVideoData {
@@ -71,10 +98,36 @@ export const getVideos = createAsyncThunk<
   }
 });
 
+// Fetch one video's details, including its transcript
+export const getVideoById = createAsyncThunk<
+  VideoDetails,
+  string,
+  { rejectValue: string }
+>("videos/getVideoById", async (id, { rejectWithValue }) => {
+  try {
+    const response = await api.get(`/videos/${id}`);
+    return response.data.video;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      return rejectWithValue(
+        error.response?.data?.message ?? "Failed to fetch video details",
+      );
+    }
+
+    return rejectWithValue("Something went wrong");
+  }
+});
+
 const videoSlice = createSlice({
   name: "videos",
   initialState,
-  reducers: {},
+  reducers: {
+    clearSelectedVideo: (state) => {
+      state.selectedVideo = null;
+      state.detailsStatus = "idle";
+      state.detailsError = null;
+    },
+  },
   extraReducers: (builder) => {
     builder
       // Create video
@@ -85,7 +138,6 @@ const videoSlice = createSlice({
       .addCase(createVideo.fulfilled, (state, action) => {
         state.status = "succeeded";
         state.error = null;
-
         state.videos.unshift(action.payload);
       })
       .addCase(createVideo.rejected, (state, action) => {
@@ -106,8 +158,26 @@ const videoSlice = createSlice({
       .addCase(getVideos.rejected, (state, action) => {
         state.fetchStatus = "failed";
         state.fetchError = action.payload ?? "Failed to fetch videos";
+      })
+
+      // Fetch individual video details
+      .addCase(getVideoById.pending, (state) => {
+        state.detailsStatus = "loading";
+        state.detailsError = null;
+        state.selectedVideo = null;
+      })
+      .addCase(getVideoById.fulfilled, (state, action) => {
+        state.detailsStatus = "succeeded";
+        state.detailsError = null;
+        state.selectedVideo = action.payload;
+      })
+      .addCase(getVideoById.rejected, (state, action) => {
+        state.detailsStatus = "failed";
+        state.detailsError = action.payload ?? "Failed to fetch video details";
       });
   },
 });
+
+export const { clearSelectedVideo } = videoSlice.actions;
 
 export default videoSlice.reducer;
