@@ -9,6 +9,8 @@ import { getVideoById, clearSelectedVideo } from "@/features/videos/videoSlice";
 
 import Sidebar from "@/components/dashboard/Sidebar";
 
+const API_BASE_URL = "http://localhost:5000/api";
+
 const formatTime = (seconds: number) => {
   const minutes = Math.floor(seconds / 60);
   const remainingSeconds = Math.floor(seconds % 60);
@@ -173,6 +175,91 @@ const VideoDetailsPage = () => {
                     ))}
                   </div>
                 )}
+            </div>
+
+            {/* Generated clips */}
+            <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-xl font-semibold text-gray-900">
+                    Generated Clips
+                  </h2>
+
+                  <p className="mt-1 text-sm text-gray-500">
+                    Preview and download your AI-generated video clips.
+                  </p>
+                </div>
+
+                {selectedVideo.clips && selectedVideo.clips.length > 0 && (
+                  <span className="rounded-full bg-teal-50 px-3 py-1 text-sm font-semibold text-teal-700">
+                    {selectedVideo.clips.length} Clips
+                  </span>
+                )}
+              </div>
+
+              {!selectedVideo.clips?.length && (
+                <p className="mt-5 rounded-lg bg-gray-50 p-4 text-sm text-gray-500">
+                  {selectedVideo.status === "processing" ||
+                  selectedVideo.status === "pending"
+                    ? "Your clips will appear here once processing is complete."
+                    : selectedVideo.status === "failed"
+                      ? "Clips could not be generated because processing failed."
+                      : "No clips are available for this video."}
+                </p>
+              )}
+
+              {selectedVideo.clips && selectedVideo.clips.length > 0 && (
+                <div className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                  {selectedVideo.clips.map((clip, index) => {
+                    const clipUrl = `${API_BASE_URL}/videos/${selectedVideo._id}/clips/${index}`;
+
+                    return (
+                      <div
+                        key={`${clip.highlightIndex}-${index}`}
+                        className="overflow-hidden rounded-xl border border-gray-200"
+                      >
+                        <div className="bg-black">
+                          <video
+                            controls
+                            preload="metadata"
+                            className="aspect-video w-full"
+                            src={clipUrl}
+                          >
+                            Your browser does not support video playback.
+                          </video>
+                        </div>
+
+                        <div className="p-4">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-teal-700">
+                              CLIP {index + 1}
+                            </span>
+
+                            <span className="text-xs text-gray-500">
+                              {formatTime(clip.duration)}
+                            </span>
+                          </div>
+
+                          <h3 className="mt-2 font-semibold text-gray-900">
+                            {clip.title}
+                          </h3>
+
+                          <p className="mt-2 text-sm leading-6 text-gray-600">
+                            {clip.reason}
+                          </p>
+
+                          <a
+                            href={`${clipUrl}?download=true`}
+                            className="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700"
+                          >
+                            Download Clip
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Transcript */}
