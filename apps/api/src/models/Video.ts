@@ -13,12 +13,23 @@ export interface ITranscript {
   segments: ITranscriptSegment[];
 }
 
+export interface IClip {
+  highlightIndex: number;
+  start: number;
+  end: number;
+  title: string;
+  reason: string;
+  duration: number;
+  path: string;
+}
+
 export interface IVideo extends Document {
   user: mongoose.Types.ObjectId;
   youtubeUrl: string;
   status: "pending" | "processing" | "completed" | "failed";
   transcript?: ITranscript;
   highlights?: Highlight[];
+  clips?: IClip[];
   error?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -72,6 +83,42 @@ const videoSchema = new Schema<IVideo>(
             required: true,
           },
           reason: {
+            type: String,
+            required: true,
+          },
+        },
+      ],
+      default: [],
+    },
+
+    clips: {
+      type: [
+        {
+          highlightIndex: {
+            type: Number,
+            required: true,
+          },
+          start: {
+            type: Number,
+            required: true,
+          },
+          end: {
+            type: Number,
+            required: true,
+          },
+          title: {
+            type: String,
+            required: true,
+          },
+          reason: {
+            type: String,
+            required: true,
+          },
+          duration: {
+            type: Number,
+            required: true,
+          },
+          path: {
             type: String,
             required: true,
           },

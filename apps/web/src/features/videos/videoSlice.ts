@@ -14,6 +14,13 @@ interface Transcript {
   segments: TranscriptSegment[];
 }
 
+interface Highlight {
+  start: number;
+  end: number;
+  title: string;
+  reason: string;
+}
+
 interface Video {
   _id: string;
   user: string;
@@ -25,6 +32,7 @@ interface Video {
 
 interface VideoDetails extends Video {
   transcript?: Transcript;
+  highlights?: Highlight[];
   error?: string;
 }
 
@@ -98,7 +106,7 @@ export const getVideos = createAsyncThunk<
   }
 });
 
-// Fetch one video's details, including its transcript
+// Fetch one video's details, including its transcript and highlights
 export const getVideoById = createAsyncThunk<
   VideoDetails,
   string,

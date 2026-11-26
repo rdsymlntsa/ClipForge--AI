@@ -6,6 +6,7 @@ import Video from "../models/Video.js";
 import {
   downloadYouTubeVideo,
   extractAudio,
+  generateClip,
 } from "../services/videoProcessor.js";
 
 import { transcribeAudio } from "../services/transcriptionService.js";
@@ -31,6 +32,8 @@ const startWorker = async () => {
       video.status = "processing";
       video.error = undefined;
       video.highlights = [];
+      video.clips = [];
+
       await video.save();
 
       try {
@@ -64,10 +67,44 @@ const startWorker = async () => {
 
         console.log(`Highlights detected: ${highlights.length}`);
 
-        // Step 6: Save highlights and complete video
+        // Step 6: Save highlights
         video.highlights = highlights;
-        video.status = "completed";
+        await video.save();
 
+        // Step 7: Generate clips and save their metadata
+        console.log("Generating clips...");
+
+        for (let i = 0; i < highlights.length; i++) {
+          const highlight = highlights[i];
+
+          console.log(`Generating clip ${i + 1}/${highlights.length}`);
+
+          const clipPath = await generateClip(
+            videoPath,
+            videoId,
+            highlight.start,
+            highlight.end,
+            i,
+          );
+
+          video.clips.push({
+            highlightIndex: i,
+            start: highlight.start,
+            end: highlight.end,
+            title: highlight.title,
+            reason: highlight.reason,
+            duration: highlight.end - highlight.start,
+            path: clipPath,
+          });
+
+          // Persist each clip immediately
+          await video.save();
+
+          console.log(`Clip ${i + 1}/${highlights.length} generated and saved`);
+        }
+
+        // Step 8: Mark video as completed
+        video.status = "completed";
         await video.save();
 
         console.log(`Video ${videoId} completed`);
@@ -77,7 +114,7 @@ const startWorker = async () => {
 
         const maxAttempts = job.opts.attempts ?? 1;
 
-        // Mark failed only after the final BullMQ attempt.
+        // Mark failed only after the final BullMQ attempt
         if (job.attemptsMade + 1 >= maxAttempts) {
           video.status = "failed";
           video.error = message;
@@ -87,7 +124,7 @@ const startWorker = async () => {
           console.log(`Video ${videoId} failed permanently: ${message}`);
         }
 
-        // Throwing lets BullMQ retry the job.
+        // Throwing allows BullMQ to retry the job
         throw error;
       }
     },
