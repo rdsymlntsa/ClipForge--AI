@@ -8,17 +8,18 @@ import { CreateVideoBody } from "../types/videoTypes.js";
 import { videoQueue } from "../queues/videoQueue.js";
 
 // Create a video-processing job
+
 export const createVideo = async (
   req: Request<{}, {}, CreateVideoBody>,
   res: Response,
 ) => {
   try {
-    const { youtubeUrl } = req.body;
+    const { youtubeUrl, format } = req.body;
 
-    if (!youtubeUrl) {
+    if (!youtubeUrl || typeof youtubeUrl !== "string" || !youtubeUrl.trim()) {
       return res.status(400).json({
         success: false,
-        message: "YouTube URL is required",
+        message: "A valid YouTube URL is required",
       });
     }
 
@@ -29,14 +30,23 @@ export const createVideo = async (
       });
     }
 
+    if (format !== "original" && format !== "vertical") {
+      return res.status(400).json({
+        success: false,
+        message: "Format must be either original or vertical",
+      });
+    }
+
     const video = await Video.create({
       user: req.user._id,
-      youtubeUrl,
+      youtubeUrl: youtubeUrl.trim(),
+      format,
       status: "pending",
     });
 
     await videoQueue.add("process-video", {
       videoId: video._id.toString(),
+      format,
     });
 
     return res.status(201).json({

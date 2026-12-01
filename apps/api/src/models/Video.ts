@@ -1,5 +1,6 @@
 import mongoose, { Document, Schema } from "mongoose";
 import { Highlight } from "../types/highlightTypes.js";
+import { VideoFormat } from "../types/videoTypes.js";
 
 export interface ITranscriptSegment {
   start: number;
@@ -26,6 +27,7 @@ export interface IClip {
 export interface IVideo extends Document {
   user: mongoose.Types.ObjectId;
   youtubeUrl: string;
+  format: VideoFormat;
   status: "pending" | "processing" | "completed" | "failed";
   transcript?: ITranscript;
   highlights?: Highlight[];
@@ -47,6 +49,12 @@ const videoSchema = new Schema<IVideo>(
       type: String,
       required: [true, "YouTube URL is required"],
       trim: true,
+    },
+
+    format: {
+      type: String,
+      enum: ["original", "vertical"],
+      required: true,
     },
 
     status: {

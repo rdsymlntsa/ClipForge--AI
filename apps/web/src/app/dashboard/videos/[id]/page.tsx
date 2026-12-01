@@ -299,7 +299,7 @@ const VideoDetailsPage = () => {
                     </span>
                   </div>
 
-                  <div className="mt-6 max-h-[600px] space-y-3 overflow-y-auto pr-2">
+                  <div className="mt-6 max-h-150 space-y-3 overflow-y-auto pr-2">
                     {selectedVideo.transcript.segments.map((segment, index) => (
                       <div
                         key={index}

@@ -5,6 +5,8 @@ import youtubedlImport from "youtube-dl-exec";
 import { execFile } from "child_process";
 import { promisify } from "util";
 
+import { VideoFormat } from "../types/videoTypes.js";
+
 const youtubedl = youtubedlImport as unknown as (
   url: string,
   options: Record<string, unknown>,
@@ -57,13 +59,14 @@ export const extractAudio = async (videoPath: string, videoId: string) => {
   return audioPath;
 };
 
-// Generate a clip from a video using start and end timestamps
+// Generate a clip in the user-selected format
 export const generateClip = async (
   videoPath: string,
   videoId: string,
   start: number,
   end: number,
   highlightIndex: number,
+  format: VideoFormat,
 ) => {
   // Validate timestamps
   if (
@@ -75,12 +78,16 @@ export const generateClip = async (
     throw new Error("Invalid clip timestamps");
   }
 
+  if (format !== "original" && format !== "vertical") {
+    throw new Error("Invalid clip format");
+  }
+
   // Create a directory for this video's generated clips
   const clipsDirectory = path.join(tempDirectory, "clips", videoId);
 
   await fs.mkdir(clipsDirectory, { recursive: true });
 
-  // Generate a unique output filename for this highlight
+  // Generate output filename
   const outputPath = path.join(
     clipsDirectory,
     `highlight-${highlightIndex + 1}.mp4`,
@@ -89,10 +96,10 @@ export const generateClip = async (
   const duration = end - start;
 
   console.log(
-    `Generating clip ${highlightIndex + 1}: ${start}s - ${end}s (${duration}s)`,
+    `Generating ${format} clip ${highlightIndex + 1}: ${start}s - ${end}s (${duration}s)`,
   );
 
-  await execFileAsync("ffmpeg", [
+  const ffmpegArgs = [
     // Seek to the starting timestamp
     "-ss",
     start.toString(),
@@ -104,7 +111,18 @@ export const generateClip = async (
     // Clip duration
     "-t",
     duration.toString(),
+  ];
 
+  // Apply centre crop and vertical scaling only for vertical format
+  if (format === "vertical") {
+    ffmpegArgs.push(
+      "-vf",
+      "crop='min(iw,ih*9/16)':'min(ih,iw*16/9)',scale=1080:1920",
+    );
+  }
+
+  // Common encoding options for both formats
+  ffmpegArgs.push(
     // Encode video
     "-c:v",
     "libx264",
@@ -122,6 +140,10 @@ export const generateClip = async (
     "23",
 
     // Ensure compatibility
+    "-pix_fmt",
+    "yuv420p",
+
+    // Ensure compatibility with browser playback
     "-movflags",
     "+faststart",
 
@@ -130,9 +152,11 @@ export const generateClip = async (
 
     // Output file
     outputPath,
-  ]);
+  );
 
-  console.log(`Clip generated: ${outputPath}`);
+  await execFileAsync("ffmpeg", ffmpegArgs);
+
+  console.log(`${format} clip generated: ${outputPath}`);
 
   return outputPath;
 };

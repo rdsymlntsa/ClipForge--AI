@@ -29,6 +29,14 @@ const startWorker = async () => {
         throw new Error(`Video not found: ${videoId}`);
       }
 
+      const format = video.format;
+
+      if (format !== "original" && format !== "vertical") {
+        throw new Error(`Invalid video format: ${format}`);
+      }
+
+      console.log("Selected video format:", format);
+
       video.status = "processing";
       video.error = undefined;
       video.highlights = [];
@@ -71,13 +79,15 @@ const startWorker = async () => {
         video.highlights = highlights;
         await video.save();
 
-        // Step 7: Generate clips and save their metadata
-        console.log("Generating clips...");
+        // Step 7: Generate clips in the selected format
+        console.log(`Generating ${format} clips...`);
 
         for (let i = 0; i < highlights.length; i++) {
           const highlight = highlights[i];
 
-          console.log(`Generating clip ${i + 1}/${highlights.length}`);
+          console.log(
+            `Generating ${format} clip ${i + 1}/${highlights.length}`,
+          );
 
           const clipPath = await generateClip(
             videoPath,
@@ -85,6 +95,7 @@ const startWorker = async () => {
             highlight.start,
             highlight.end,
             i,
+            format,
           );
 
           video.clips.push({

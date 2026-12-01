@@ -2,6 +2,8 @@ import axios from "axios";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import api from "@/lib/axios";
 
+export type VideoFormat = "original" | "vertical";
+
 interface TranscriptSegment {
   start: number;
   end: number;
@@ -34,6 +36,7 @@ interface Video {
   _id: string;
   user: string;
   youtubeUrl: string;
+  format: VideoFormat;
   status: "pending" | "processing" | "completed" | "failed";
   createdAt: string;
   updatedAt: string;
@@ -74,6 +77,7 @@ const initialState: VideoState = {
 
 interface CreateVideoData {
   youtubeUrl: string;
+  format: VideoFormat;
 }
 
 // Create a video-processing job
@@ -81,9 +85,13 @@ export const createVideo = createAsyncThunk<
   Video,
   CreateVideoData,
   { rejectValue: string }
->("videos/createVideo", async ({ youtubeUrl }, { rejectWithValue }) => {
+>("videos/createVideo", async ({ youtubeUrl, format }, { rejectWithValue }) => {
   try {
-    const response = await api.post("/videos", { youtubeUrl });
+    const response = await api.post("/videos", {
+      youtubeUrl,
+      format,
+    });
+
     return response.data.video;
   } catch (error) {
     if (axios.isAxiosError(error)) {
